@@ -42,7 +42,7 @@ jobs:
           Add-LocalGroupMember -Group "Remote Desktop Users" -Member "RDP"
 
           # Mask password in GitHub Actions logs
-          Write-Output "::add-mask::$password"
+          
           "RDP_USER=RDP" | Out-File -FilePath $env:GITHUB_ENV -Append
           "RDP_PASS=$password" | Out-File -FilePath $env:GITHUB_ENV -Append
 
