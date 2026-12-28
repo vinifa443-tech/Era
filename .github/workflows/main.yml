@@ -21,30 +21,13 @@ jobs:
           Restart-Service -Name TermService -Force
 
       - name: Create RDP User with Secure Password
+        env:
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
         run: |
-          Add-Type -AssemblyName System.Security
-          $charSet = @{
-            Upper   = [char[]](65..90)
-            Lower   = [char[]](97..122)
-            Number  = [char[]](48..57)
-            Special = [char[]]('!','@','#','%','^','*','-','_')
-          }
-          $rawPassword = @()
-          $rawPassword += $charSet.Upper   | Get-Random -Count 4
-          $rawPassword += $charSet.Lower   | Get-Random -Count 4
-          $rawPassword += $charSet.Number  | Get-Random -Count 4
-          $rawPassword += $charSet.Special | Get-Random -Count 4
-          $password = -join ($rawPassword | Sort-Object { Get-Random })
-
-          $securePass = ConvertTo-SecureString $password -AsPlainText -Force
+          $securePass = ConvertTo-SecureString $env:RDP_PASS -AsPlainText -Force
           New-LocalUser -Name "RDP" -Password $securePass -AccountNeverExpires
           Add-LocalGroupMember -Group "Administrators" -Member "RDP"
           Add-LocalGroupMember -Group "Remote Desktop Users" -Member "RDP"
-
-          # Mask password in GitHub Actions logs
-          
-          "RDP_USER=RDP" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "RDP_PASS=$password" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Install Tailscale
         run: |
@@ -83,14 +66,15 @@ jobs:
           Write-Host "TCP connectivity successful!"
 
       - name: Maintain Connection
+        env:
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
         run: |
           Write-Host "`n=== RDP ACCESS ==="
           Write-Host "Address: $env:TAILSCALE_IP"
-          Write-Host "Username: $env:RDP_USER"
+          Write-Host "Username: RDP"
           Write-Host "Password: $env:RDP_PASS"
           Write-Host "==================`n"
           while ($true) {
             Write-Host "[$(Get-Date)] RDP Active - Cancel workflow to stop"
             Start-Sleep -Seconds 300
           }
-          
